@@ -58,14 +58,14 @@ def _save_temp_audio(audio_base64: str, format_ext: str = "m4a") -> tuple[str, s
 
 @mcp.tool()
 def tool_correct(text: str) -> str:
-    res = llm.call(cfg.agents.corrector, text, model=cfg.llm_models.creative, mode='summarize')
+    res = llm.call(cfg.agents.corrector, text, model=cfg.common.llm_gateway.model.creative, mode='summarize')
     text = Utils.extract_llm_response(res)
     logger.info(f'Corrected text: {text}')
     return f'{text}'
 
 @mcp.tool()
 def tool_translate(text: str, target_lang: str = 'en') -> str:
-    res = llm.call(cfg.agents.translator, text, model=cfg.llm_models.creative, mode='summarize')
+    res = llm.call(cfg.agents.translator, text, model=cfg.common.llm_gateway.model.creative, mode='summarize')
     text = Utils.extract_llm_response(res)
     return f'{text}'
 
@@ -96,7 +96,7 @@ def tool_dicte_translate(audio_base64: str, target_lang: str = 'en', format_ext:
     try:
         res = llm.transcribe(url)
         text = Utils.extract_llm_response(res)
-        res = llm.call(cfg.agents.translator, text, model=cfg.llm_models.creative, mode='summarize')
+        res = llm.call(cfg.agents.translator, text, model=cfg.common.llm_gateway.model.creative, mode='summarize')
         text = Utils.extract_llm_response(res)
     finally:
         if os.path.exists(file_path):
