@@ -59,14 +59,20 @@ def _save_temp_audio(audio_base64: str, format_ext: str = "m4a") -> tuple[str, s
 @mcp.tool()
 def tool_correct(text: str) -> str:
     res = llm.call(cfg.agents.corrector, text, model=cfg.common.llm_gateway.model.creative, mode='summarize')
-    text = Utils.extract_llm_response(res)
+    if "error" in res:
+        logger.error(f"Corrector failed: {res['error']}")
+        return text
+    text = res.get("content", "")
     logger.info(f'Corrected text: {text}')
     return f'{text}'
 
 @mcp.tool()
 def tool_translate(text: str, target_lang: str = 'en') -> str:
     res = llm.call(cfg.agents.translator, text, model=cfg.common.llm_gateway.model.creative, mode='summarize')
-    text = Utils.extract_llm_response(res)
+    if "error" in res:
+        logger.error(f"Translator failed: {res['error']}")
+        return text
+    text = res.get("content", "")
     return f'{text}'
 
 @mcp.tool()
@@ -83,7 +89,8 @@ def tool_stt(audio_base64: str, format_ext: str = 'm4a') -> str:
     text = 'tool_stt failed'
     try:
         res = llm.transcribe(url)
-        text = Utils.extract_llm_response(res)
+        if "error" not in res:
+            text = res.get("content", "")
     finally:
         if os.path.exists(file_path):
             os.remove(file_path)
@@ -94,10 +101,9 @@ def tool_dicte_translate(audio_base64: str, target_lang: str = 'en', format_ext:
     url, file_path = _save_temp_audio(audio_base64, format_ext)
     text = 'tool_dicte_translate failed'
     try:
-        res = llm.transcribe(url)
-        text = Utils.extract_llm_response(res)
-        res = llm.call(cfg.agents.translator, text, model=cfg.common.llm_gateway.model.creative, mode='summarize')
-        text = Utils.extract_llm_response(res)
+        res = llm.transcribe_and_call(url, system_prompt=cfg.agents.translator, model=cfg.common.llm_gateway.model.creative, mode='summarize')
+        if "error" not in res:
+            text = res.get("content", "")
     finally:
         if os.path.exists(file_path):
             os.remove(file_path)
@@ -111,7 +117,7 @@ def tool_ask_mcp(text: str = '', audio_base64: str = '', format_ext: str = 'm4a'
         url, file_path = _save_temp_audio(audio_base64, format_ext)
         try:
             res = llm.transcribe(url)
-            query = Utils.extract_llm_response(res)
+            query = res.get("content", "") if "error" not in res else ''
         finally:
             if os.path.exists(file_path):
                 os.remove(file_path)
@@ -129,7 +135,7 @@ def send_msg(text: str = '', audio_base64: str = '', format_ext: str = 'm4a') ->
         url, file_path = _save_temp_audio(audio_base64, format_ext)
         try:
             res = llm.transcribe(url)
-            cmd = Utils.extract_llm_response(res)
+            cmd = res.get("content", "") if "error" not in res else ''
         finally:
             if os.path.exists(file_path):
                 os.remove(file_path)
@@ -163,7 +169,7 @@ def tool_ask_multiroom(text: str = '', audio_base64: str = '', format_ext: str =
         url, file_path = _save_temp_audio(audio_base64, format_ext)
         try:
             res = llm.transcribe(url)
-            cmd = Utils.extract_llm_response(res)
+            cmd = res.get("content", "") if "error" not in res else ''
         finally:
             if os.path.exists(file_path):
                 os.remove(file_path)
